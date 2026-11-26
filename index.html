@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loan-Free Planner</title>
+<meta name="theme-color" content="#4fb3e8">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Find out when you'll be loan-free and how much prepaying saves.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm money tool, newspaper-graphics clarity, one answer first
+   IDEA: a countdown board to the day the loan ends
+   PICTURE: the live answer card + balance chart racing to zero
+   COLOUR and TYPE: sky field, ink, orange for the date; Outfit + Inter
+   LAYOUT: inputs left, answer right; stacks on phones as title, answer, inputs */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f9fc,#0b1726);--card:light-dark(#fff,#11213a);--ink:light-dark(#10223a,#eaf2fb);
+ --mute:light-dark(#5a6b82,#9db0c8);--line:light-dark(#dde6ef,#22385a);--sky:#4fb3e8;--skyd:light-dark(#1d7fb8,#7cc8f0);
+ --org:#ff7a1a;--hero:light-dark(#4fb3e8,#173a5e);--heroInk:light-dark(#0b2540,#fff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Outfit,Inter,sans-serif}
+header{background:var(--hero);color:var(--heroInk);padding:22px max(5vw,16px) 18px}
+header h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.05;font-weight:700}
+header p{margin:4px 0 0;font-size:15px;opacity:.85}
+main{max-width:1240px;margin:0 auto;padding:22px max(5vw,16px) 40px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);grid-template-areas:"in ans" "in more";gap:22px;align-items:start}
+main>.card:first-child{grid-area:in}.right{grid-area:ans}.grid2{grid-area:more}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.inputs{display:grid;gap:14px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:5px}
+label small{font-weight:400;color:var(--mute)}
+.money{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px}
+.money span{color:var(--mute)}
+input[type=text],input[type=month]{font:16px Inter,sans-serif;color:var(--ink);background:transparent;border:0;width:100%;padding:11px 6px;min-height:44px}
+input[type=month]{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 12px}
+input:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.money:focus-within{border-color:var(--sky)}
+.slider{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.slider output{font-weight:600;color:var(--skyd);white-space:nowrap}
+input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--org);height:30px}
+details{border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px;color:var(--skyd)}
+details .inputs{margin-top:12px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.answer{padding:22px}
+.lead{font-size:15px;color:var(--mute);margin:0}
+.big{font-size:clamp(38px,6vw,56px);font-weight:700;line-height:1.05;margin:2px 0 6px;color:var(--ink)}
+.big b{color:var(--org)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 4px}
+.fact{border-left:3px solid var(--sky);padding:2px 0 2px 10px}
+.fact .v{font-family:Outfit,sans-serif;font-size:clamp(20px,2.6vw,26px);font-weight:600;white-space:nowrap}
+.fact .k{font-size:13px;color:var(--mute)}
+.fact.save{border-color:var(--org)}
+.fig{position:relative;height:260px;margin-top:14px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);flex-wrap:wrap;margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;background:var(--org)}
+.legend i.b{background:repeating-linear-gradient(90deg,var(--mute) 0 5px,transparent 5px 9px)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+h2{font-size:22px;margin:0 0 10px;line-height:1.15}
+.tip{font-size:15px;margin:10px 0 0}
+.tip b{white-space:nowrap}
+.warn{background:light-dark(#fff1e6,#3a2312);border:1px solid var(--org);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row:last-child{border:0}.row span:last-child{font-weight:600;text-align:right;white-space:nowrap}
+.ok{color:light-dark(#127a3a,#6fdc98);font-weight:600}.bad{color:var(--org);font-weight:600}
+footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 30px;font-size:13px;color:var(--mute)}
+button.reset{font:14px Inter;background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"ans" "in" "more"}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.facts{grid-template-columns:minmax(0,1fr)}.fig{height:220px}}
+@media(prefers-reduced-motion:no-preference){.big b{transition:color .3s}}
+</style>
+</head>
+<body>
+<header>
+ <h1>When will I be loan-free?</h1>
+ <p>Enter three numbers from your loan statement. Drag the sliders to see what prepaying does.</p>
+</header>
+<main>
+ <section class="card">
+  <div class="inputs">
+   <div><label for="bal">Outstanding amount</label><div class="money"><span>₹</span><input id="bal" type="text" inputmode="numeric"></div></div>
+   <div><label for="rate">Interest rate <small>(% per year)</small></label><div class="money"><input id="rate" type="text" inputmode="decimal"><span>%</span></div></div>
+   <div><label for="pay">What you pay every month</label><div class="money"><span>₹</span><input id="pay" type="text" inputmode="numeric"></div>
+    <p class="hint" id="payHint"></p></div>
+   <div class="slider"><label for="extra">Extra every month</label><output id="extraOut"></output><input id="extra" type="range" min="0" max="200000" step="5000"></div>
+   <div class="slider"><label for="lump">One-time lump sum now</label><output id="lumpOut"></output><input id="lump" type="range" min="0" max="3000000" step="50000"></div>
+   <div><label for="target">I want to close it by</label><input id="target" type="month"></div>
+   <details>
+    <summary>More options</summary>
+    <div class="inputs">
+     <div><label for="emi">Bank EMI on statement <small>(0 = work it out)</small></label><div class="money"><span>₹</span><input id="emi" type="text" inputmode="numeric"></div></div>
+     <div><label for="ten">Remaining tenure per bank <small>(months)</small></label><div class="money"><input id="ten" type="text" inputmode="numeric"><span>months</span></div></div>
+     <div><label for="start">Next payment month</label><input id="start" type="month"></div>
+     <div class="slider"><label for="step">Raise payment every year by</label><output id="stepOut"></output><input id="step" type="range" min="0" max="15" step="1"></div>
+     <div class="slider"><label for="annual">Lump sum every year <small>(e.g. bonus)</small></label><output id="annualOut"></output><input id="annual" type="range" min="0" max="1000000" step="25000"></div>
+     <div class="slider"><label for="coast">Stop prepaying when balance falls to</label><output id="coastOut"></output><input id="coast" type="range" min="0" max="5000000" step="100000">
+      <p class="hint" style="grid-column:1/-1">After that you pay only the bank EMI. Frees cash, costs some interest.</p></div>
+     <div><label for="inv">If invested instead, return after tax <small>(%)</small></label><div class="money"><input id="inv" type="text" inputmode="decimal"><span>%</span></div></div>
+     <button class="reset" id="reset" type="button">Reset to example</button>
+    </div>
+   </details>
+  </div>
+ </section>
+
+ <section class="right">
+  <div class="card answer">
+   <p class="lead">At this pace you'll be loan-free by</p>
+   <div class="big" id="done"></div>
+   <p class="lead" id="doneSub"></p>
+   <div class="facts">
+    <div class="fact"><div class="v" id="fInt"></div><div class="k">interest still to pay</div></div>
+    <div class="fact save"><div class="v" id="fSave"></div><div class="k">saved vs paying only the EMI</div></div>
+    <div class="fact"><div class="v" id="fNow"></div><div class="k">of this month's payment is interest</div></div>
+   </div>
+   <div id="warn"></div>
+   <div class="fig"><svg id="chart" role="img" aria-label="Loan balance over time"></svg></div>
+   <div class="legend"><span><i></i>Your plan</span><span><i class="b"></i>Paying only the EMI</span></div>
+  </div>
+ </section>
+
+ <section class="grid2">
+   <div class="card">
+    <h2 id="tTitle">Hit your target date</h2>
+    <div id="target-rows"></div>
+   </div>
+   <div class="card">
+    <h2>Is prepaying worth it?</h2>
+    <div class="row"><span>₹1 lakh prepaid now saves</span><span id="perL"></span></div>
+    <div class="row"><span>...and cuts</span><span id="perM"></span></div>
+    <div class="row"><span>Prepaying earns (guaranteed)</span><span id="earn"></span></div>
+    <div class="row"><span>Investing earns (your estimate)</span><span id="inv2"></span></div>
+    <p class="tip" id="verdict"></p>
+    <p class="hint">There's no point where prepaying stops helping. Each lakh saves a little less only because the loan ends sooner. Keep 6 months of expenses aside first; prepaid money can't come back.</p>
+   </div>
+ </section>
+</main>
+<footer>Prefilled with a sample ₹50 lakh loan at 8.5% over 20 years; replace it with yours. your inputs are remembered on this device only. Interest is calculated monthly at today's rate; banks charge daily and floating rates change, so real figures move a little. Ask your bank to cut the tenure, not the EMI, after a prepayment. Not financial advice.</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const _d=new Date(),_s=_d.getFullYear()*12+_d.getMonth()+1,_f=i=>Math.floor(i/12)+"-"+String(i%12+1).padStart(2,"0");
+const DEF={bal:5000000,rate:8.5,pay:0,extra:0,lump:0,target:_f(_s+119),emi:0,ten:240,start:_f(_s),step:0,annual:0,coast:0,inv:7};
+const num=s=>{const n=parseFloat(String(s).replace(/[^0-9.]/g,''));return isFinite(n)?n:0};
+const inr=x=>"₹"+Math.round(x).toLocaleString("en-IN");
+const L=x=>{x=Math.round(x);if(Math.abs(x)>=1e7)return"₹"+(x/1e7).toFixed(2)+" Cr";if(Math.abs(x)>=1e5)return"₹"+(x/1e5).toFixed(x>=1e6?1:2)+" L";return inr(x)};
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const ym=s=>{const[y,m]=(s||"2026-12").split("-").map(Number);return y*12+(m-1)};
+const lab=i=>MON[i%12]+" "+Math.floor(i/12);
+let S={...DEF};
+try{const j=JSON.parse(localStorage.getItem("loanfree")||"null");if(j)S={...DEF,...j}}catch(e){}
+
+const textIds=["bal","rate","pay","emi","ten","inv"],rangeIds=["extra","lump","step","annual","coast"],monthIds=["target","start"];
+function paint(){
+ for(const k of textIds){const el=$(k);if(document.activeElement!==el)el.value=(k==="rate"||k==="inv")?S[k]:Math.round(S[k]).toLocaleString("en-IN")}
+ for(const k of rangeIds)$(k).value=S[k];
+ for(const k of monthIds)$(k).value=S[k];
+}
+function emiOf(){if(S.emi>0)return S.emi;const r=S.rate/1200,n=S.ten;if(n<=0)return 0;return r===0?S.bal/n:S.bal*r/(1-Math.pow(1+r,-n))}
+
+// month-by-month engine (same logic as the verified spreadsheet)
+function sim(o){
+ const r=S.rate/1200,E=emiOf(),base=o.base;let b=S.bal,int=0,m=0;const path=[b];
+ const pay=o.pay??S.pay,extra=base?0:(o.extra??S.extra),lump=base?0:(o.lump??S.lump);
+ while(b>0.5&&m<600){
+  m++;const i=b*r;int+=i;const due=b+i;const yr=Math.floor((m-1)/12);
+  const coast=!base&&S.coast>0&&b<=S.coast;
+  let p=base||coast?E:(pay||E)*Math.pow(1+S.step/100,yr);p=Math.min(due,p);
+  let x=0;if(!base&&!coast){x=Math.min(extra,due-p);let ls=(m===1?lump:0)+((m%12===0)?S.annual:0);x+=Math.max(0,Math.min(ls,due-p-x))}
+  b=Math.max(0,due-p-x);path.push(b);
+ }
+ return{months:b>0.5?Infinity:m,int,path};
+}
+function solve(f,lo,hi){for(let k=0;k<45;k++){const mid=(lo+hi)/2;f(mid)?hi=mid:lo=mid}return hi}
+
+function render(){
+ const E=emiOf(),plan=sim({}),base=sim({base:true}),st=ym(S.start);
+ $("payHint").textContent=S.pay>0&&S.pay<E?"Below the bank EMI of "+inr(E)+".":S.pay>E?"That's "+inr(S.pay-E)+" above the EMI of "+inr(E)+", already a prepayment.":"Bank EMI: "+inr(E)+".";
+ $("extraOut").textContent=inr(S.extra);$("lumpOut").textContent=L(S.lump);$("stepOut").textContent=S.step+"%";
+ $("annualOut").textContent=L(S.annual);$("coastOut").textContent=S.coast?L(S.coast):"Never";
+ const nowInt=S.bal*S.rate/1200,mp=(S.pay||E)+S.extra;
+ $("fNow").textContent=mp>0?Math.round(Math.min(100,nowInt/mp*100))+"%":"–";
+ if(plan.months===Infinity){
+  $("done").innerHTML="<b>Never</b>";$("doneSub").textContent="Your payment doesn't cover the interest, so the loan keeps growing.";
+  $("fInt").textContent="–";$("fSave").textContent="–";
+  $("warn").innerHTML='<div class="warn">Raise the monthly payment above '+inr(nowInt)+' (this month’s interest).</div>';
+ }else{
+  const end=st+plan.months-1;
+  $("done").innerHTML="<b>"+lab(end)+"</b>";
+  const yrs=(plan.months/12).toFixed(1),fewer=base.months===Infinity?null:base.months-plan.months;
+  $("doneSub").textContent=yrs+" years from now"+(fewer>0?", "+(fewer/12).toFixed(1)+" years sooner than paying only the EMI.":".");
+  $("fInt").textContent=L(plan.int);
+  $("fSave").textContent=base.months===Infinity?"–":L(Math.max(0,base.int-plan.int));
+  $("warn").innerHTML=S.pay>0&&S.pay<E?'<div class="warn">Your payment is below the bank EMI. The bank may treat that as a shortfall.</div>':"";
+ }
+ drawChart(plan,base);
+
+ // target
+ const tm=ym(S.target)-st+1,rows=[];
+ if(tm<1)rows.push('<p class="hint">That date has passed. Pick a later month.</p>');
+ else{
+  const on=plan.months<=tm;
+  rows.push('<div class="row"><span>Your current plan</span><span class="'+(on?"ok":"bad")+'">'+(plan.months===Infinity?"never closes":on?(tm-plan.months?(tm-plan.months)+" months early":"right on time"):(plan.months-tm)+" months late")+'</span></div>');
+  if(!on){
+   const need=solve(p=>sim({pay:p,extra:0}).months<=tm,0,S.bal*2);
+   const lumpNeed=solve(l=>sim({lump:l}).months<=tm,0,S.bal);
+   const ln=sim({lump:lumpNeed}).months<=tm;
+   rows.push('<div class="row"><span>Pay every month instead</span><span>'+inr(Math.ceil(need/100)*100)+'</span></div>');
+   rows.push('<div class="row"><span>Or add one lump sum now</span><span>'+(ln?L(Math.ceil(lumpNeed/1000)*1000):"not enough alone")+'</span></div>');
+   const ti=sim({pay:need,extra:0}).int;
+   rows.push('<div class="row"><span>Interest on that path</span><span>'+L(ti)+'</span></div>');
+   rows.push('<p class="hint">The monthly figure replaces your payment plus extra. The lump sum keeps your current plan as is.</p>');
+  }else rows.push('<p class="hint">Nothing more needed. Move the date earlier to see what a faster finish takes.</p>');
+ }
+ $("target-rows").innerHTML=rows.join("");
+
+ // worth it
+ const w1=sim({lump:S.lump+100000});
+ if(plan.months===Infinity||S.rate===0){$("perL").textContent="–";$("perM").textContent="–"}
+ else{$("perL").textContent=L(Math.max(0,plan.int-w1.int));$("perM").textContent=(plan.months-w1.months)+" months"}
+ $("earn").textContent=S.rate.toFixed(2)+"%";$("inv2").textContent=S.inv.toFixed(2)+"%";
+ $("verdict").innerHTML=S.rate>=S.inv?'<b class="ok">Prepay.</b> Your loan costs more than the investment would earn, and the saving is certain.'
+  :'<b class="bad">Investing may win</b>, but only if that return is reliable. Many people split spare money between both.';
+ try{localStorage.setItem("loanfree",JSON.stringify(S))}catch(e){}
+}
+
+const svg=$("chart");let last=null;
+function drawChart(plan,base){last=[plan,base];
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const pl=W<520?40:56,pr=12,pt=10,pb=26;
+ const n=Math.min(Math.max(plan.path.length,Math.min(base.path.length,361))-1,360)||1;
+ const ymax=Math.max(...base.path.slice(0,n+1),...plan.path.slice(0,n+1),1);
+ const X=i=>pl+(W-pl-pr)*i/n,Y=v=>pt+(H-pt-pb)*(1-v/ymax);
+ const line=p=>p.slice(0,n+1).map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+","+Y(v).toFixed(1)).join("");
+ let g="";const css=getComputedStyle(document.body),mute=css.getPropertyValue("--mute"),ln=css.getPropertyValue("--line");
+ for(let k=0;k<=4;k++){const v=ymax*k/4,y=Y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="${ln}"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="12" fill="${mute}">${k?L(v).replace("₹",""):"0"}</text>`}
+ const step=n>240?60:n>120?24:12;
+ for(let i=0;i<=n;i+=step)g+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="12" fill="${mute}">${W<520?"'"+String(Math.floor((ym(S.start)+i)/12)).slice(2):Math.floor((ym(S.start)+i)/12)}</text>`;
+ g+=`<path d="${line(base.path)}" fill="none" stroke="${mute}" stroke-width="2" stroke-dasharray="5 4"/>`;
+ const ar=line(plan.path)+`L${X(plan.path.length-1>n?n:plan.path.length-1)},${Y(0)}L${X(0)},${Y(0)}Z`;
+ g+=`<path d="${ar}" fill="#ff7a1a" opacity=".12"/><path d="${line(plan.path)}" fill="none" stroke="#ff7a1a" stroke-width="3"/>`;
+ if(plan.months!==Infinity&&plan.months<=n){const x=X(plan.months);g+=`<circle cx="${x}" cy="${Y(0)}" r="5" fill="#ff7a1a"/>`}
+ svg.innerHTML=g;
+}
+const ro=new ResizeObserver(()=>last&&drawChart(...last));ro.observe(svg);
+
+for(const k of textIds){const el=$(k);
+ el.addEventListener("input",()=>{S[k]=num(el.value);render()});
+ el.addEventListener("blur",paint)}
+for(const k of rangeIds)$(k).addEventListener("input",e=>{S[k]=+e.target.value;render()});
+for(const k of monthIds)$(k).addEventListener("change",e=>{if(e.target.value){S[k]=e.target.value;render()}});
+$("reset").addEventListener("click",()=>{S={...DEF};paint();render()});
+paint();render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
